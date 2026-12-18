@@ -1,0 +1,25 @@
+name: Build iOS Dylib
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile dylib
+        run: |
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          clang -shared -arch arm64 -isysroot "$SDK_PATH" \
+            -miphoneos-version-min=13.0 \
+            -framework Foundation \
+            -Wl,-install_name,@executable_path/Frameworks/bid_helper.dylib \
+            bid_helper.m -o bid_helper.dylib
+          codesign -s - bid_helper.dylib || true
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        with:
+          name: bid_helper
+          path: bid_helper.dylib
